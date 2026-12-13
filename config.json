@@ -4,5 +4,7 @@
   "contactEmail": "",
   "operatorName": "",
   "adsenseClient": "",
-  "showAdPlaceholders": false
+  "showAdPlaceholders": false,
+  "googleVerification": "",
+  "naverVerification": ""
 }

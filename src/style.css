@@ -162,3 +162,6 @@ footer p{margin:0 0 6px;max-width:860px}
 footer .disc{border:1px solid rgba(255,255,255,.2);padding:10px 14px;margin:12px 0;color:#fff}
 footer .copy{margin-top:14px;color:#8d96a3;font-size:13px}
 footer a{color:#9cc3f5}
+a.share{display:inline-flex;align-items:center;text-decoration:none}
+a.share:hover,.share:hover{background:var(--bg3)}
+.secp .go{display:inline-block;flex:none;padding:0 18px;margin-left:6px}

@@ -29,7 +29,19 @@ if (cfg.adsenseClient && !client) console.warn("config.json의 adsenseClient 형
 const site = esc(cfg.siteName);
 const showPh = !!cfg.showAdPlaceholders && !client;
 
-function head({ title, desc, path, up, search, noindex }) {
+const verify = [["google-site-verification", cfg.googleVerification], ["naver-site-verification", cfg.naverVerification]]
+  .filter(([, v]) => /^[A-Za-z0-9_-]{10,80}$/.test(v || "")).map(([n, v]) => `<meta name="${n}" content="${v}">\n`).join("");
+// 빵부스러기(crumb) 링크를 그대로 구조화 데이터로 바꿔서 검색 결과에 경로가 보이게 한다
+function crumbLd(crumb, path, last) {
+  if (!base || !crumb) return "";
+  const here = base + "/" + path, items = [];
+  for (const m of crumb.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)) items.push([m[2], new URL(m[1], here).href]);
+  items.push([last, here]);
+  const un = t => t.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  const ld = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items.map(([n, u], i) => ({ "@type": "ListItem", position: i + 1, name: un(n), item: u })) };
+  return `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>\n`;
+}
+function head({ title, desc, path, up, search, noindex, ld }) {
   return `<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -39,6 +51,16 @@ function head({ title, desc, path, up, search, noindex }) {
 ${search ? `<meta name="claude:search" content="${esc(search)}">\n` : ""}${noindex ? `<meta name="robots" content="noindex,follow">\n` : ""}<meta name="description" content="${esc(desc)}">
 ${base ? `<link rel="canonical" href="${esc(base + "/" + path)}">\n` : ""}<meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${site}">
+<meta property="og:locale" content="ko_KR">
+${base ? `<meta property="og:url" content="${esc(base + "/" + path)}">
+<meta property="og:image" content="${esc(base)}/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/rss+xml" title="${site} 새로 바뀐 혜택" href="${esc(base)}/feed.xml">
+` : ""}${verify}${ld || ""}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
@@ -50,7 +72,7 @@ ${client ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/a
 const MARK = `<svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="6" fill="#13427a"/><path d="M9 10h16M9 15h10" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M12 22.5l4 4 8-8.5" stroke="#9cc3f5" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const nav = up => `<nav class="top" aria-label="사이트 메뉴"><a class="brand" href="${up}index.html">${MARK}<span>${site}</span></a><a href="${up}index.html">조건으로 찾기</a><a href="${up}life/index.html">상황별</a><a href="${up}regions/index.html">지역별</a><a href="${up}deadline.html">마감 임박</a><a href="${up}benefits/index.html">전체 목록</a></nav>`;
 const foot = up => `<footer><div class="wrap">
-<nav aria-label="하단 메뉴"><a href="${up}privacy.html">개인정보처리방침</a><a href="${up}about.html">사이트 소개</a><a href="${up}regions/index.html">지역별 모음</a><a href="${up}life/index.html">상황별 모음</a><a href="${up}contact.html">문의·정보 제보</a><a href="${up}benefits/index.html">전체 목록</a></nav>
+<nav aria-label="하단 메뉴"><a href="${up}privacy.html">개인정보처리방침</a><a href="${up}about.html">사이트 소개</a><a href="${up}regions/index.html">지역별 모음</a><a href="${up}life/index.html">상황별 모음</a><a href="${up}updates.html">최근 바뀐 혜택</a><a href="${up}contact.html">문의·정보 제보</a><a href="${up}benefits/index.html">전체 목록</a></nav>
 <div class="fbrand">${MARK}<span>${site}</span></div>
 <p class="disc">이 사이트는 민간이 운영하는 정보 안내 사이트로, 정부나 공공기관의 공식 사이트가 아니에요. 실제로 받을 수 있는지는 각 기관의 심사로 정해지고, 신청은 각 기관 공식 누리집에서 해요.</p>
 <p>혜택 정보 출처: 행정안전부 「대한민국 공공서비스(혜택) 정보」(공공데이터포털) 및 각 기관 공식 안내</p>
@@ -58,7 +80,7 @@ const foot = up => `<footer><div class="wrap">
 <p class="copy">© ${esc(BUILT.slice(0, 4))} ${site}</p>
 </div></footer>`;
 const adBox = () => (showPh ? `<div class="ad" role="note">광고 자리<br>광고 승인 후 여기에 표시돼요</div>` : "");
-const page = (o, body) => `${head(o)}
+const page = (o, body) => `${head({ ...o, ld: (o.ld || "") + crumbLd(o.crumb, o.path, o.h1 || o.title) })}
 <a class="skip" href="#main">본문 바로가기</a>
 <div class="util"><div class="wrap">민간이 운영하는 정부 지원금 안내 사이트예요. 신청은 각 기관 공식 누리집에서 해요.</div></div>
 <header class="gnb"><div class="wrap">${nav(o.up)}</div></header>
@@ -89,6 +111,7 @@ mkdirSync(join(out, "data"), { recursive: true });
 copyFileSync(join(root, "src/style.css"), join(out, "assets/style.css"));
 copyFileSync(join(root, "src/finder.js"), join(out, "assets/finder.js"));
 copyFileSync(join(root, "src/share.js"), join(out, "assets/share.js"));
+copyFileSync(join(root, "src/og.png"), join(out, "assets/og.png"));
 // 화면용 목록은 가볍게: 긴 글은 잘라서 넣고, 전체 글은 혜택별 페이지에만 넣는다
 const cut = (v, n) => { const t = String(v ?? "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
 const slim = data.map(p => ({ id: p.id, name: p.name, org: p.org, cat: p.cat, sum: cut(p.sum, 80), who: cut(p.who, 60), amt: p.note !== undefined || CONTENT[p.id] ? cut(p.amt, 90) : undefined,
@@ -160,15 +183,38 @@ write("index.html", page({
 <div class="tiles r">${REGIONS.map(([r, c]) => `<a class="tile" href="regions/${c}.html"><b>${esc(r)}</b><span>${byRegion.get(r).length ? byRegion.get(r).length + "개" : "정리 중"}</span></a>`).join("")}</div>
 <h2 class="sec">신청 마감이 가까운 혜택</h2>
 ${soon(data, 30).length ? blist(soon(data, 30).slice(0, 6), "") + `<p><a class="go" href="deadline.html">마감 임박 전체 보기</a></p>` : `<p class="secp">지금 정리된 혜택 중 30일 안에 마감되는 건 없어요. 대부분 상시 신청이에요. <a href="deadline.html">마감 일정 보기</a></p>`}
+<h2 class="sec">최근 새로 생기거나 바뀐 혜택</h2>
+<p class="secp">금액이나 대상은 해마다 바뀌어요. 기관이 새로 올리거나 고친 혜택을 날짜별로 모았어요. <a class="go" href="updates.html">최근 바뀐 혜택 보기</a></p>
 </div></section>`));
 
 // 2. 혜택별 설명 페이지
 const ageText = p => p.ageMin == null && p.ageMax == null ? "제한 없음 (제도별 기준 확인)"
   : `만 ${p.ageMin ?? 0}세${p.ageMax == null ? " 이상" : p.ageMax === p.ageMin ? "" : ` ~ ${p.ageMax}세`}`;
+// 마감일을 내 캘린더에 넣는 버튼: 구글 캘린더 링크와 .ics 파일(휴대폰 기본 캘린더용). 아무것도 서버로 보내지 않는다
+const ymd = d => d.replace(/-/g, "");
+const nextDay = d => new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10);
+const calBtns = p => {
+  if (!p.due || dday(p.due) < 0) return "";
+  const title = `[신청 마감] ${p.name}`, page = base ? `${base}/benefits/${slug(p.id)}.html` : "";
+  const details = `${cut(p.sum, 120)}\n신청은 공식 누리집에서: ${safeUrl(p.url)}${page ? `\n정리 페이지: ${page}` : ""}`;
+  const g = "https://calendar.google.com/calendar/render?" + new URLSearchParams({ action: "TEMPLATE", text: title, dates: `${ymd(p.due)}/${ymd(nextDay(p.due))}`, details }).toString();
+  return `<a class="share" href="${esc(g)}" target="_blank" rel="noopener">구글 캘린더에 마감일 넣기</a><a class="share" href="../ics/${slug(p.id)}.ics">휴대폰 캘린더에 넣기</a>`;
+};
+const icsEsc = t => String(t ?? "").replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const fold = line => { const out = []; let cur = "", n = 0; for (const ch of line) { const b = Buffer.byteLength(ch); if (n + b > 73) { out.push(cur); cur = " "; n = 1; } cur += ch; n += b; } out.push(cur); return out.join("\r\n"); };
+const icsOf = p => {
+  const page = base ? `${base}/benefits/${slug(p.id)}.html` : safeUrl(p.url);
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//gov-grants//KO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+    `UID:${slug(p.id)}-${ymd(p.due)}@gov-grants`, `DTSTAMP:${ymd(BUILT)}T000000Z`, `DTSTART;VALUE=DATE:${ymd(p.due)}`, `DTEND;VALUE=DATE:${ymd(nextDay(p.due))}`,
+    `SUMMARY:${icsEsc(`[신청 마감] ${p.name}`)}`, `DESCRIPTION:${icsEsc(`${cut(p.sum, 120)}\n신청은 공식 누리집에서: ${safeUrl(p.url)}\n마감일은 바뀔 수 있으니 공식 안내를 확인하세요.`)}`, `URL:${page}`, "TRANSP:TRANSPARENT",
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsEsc(`${p.name} 신청 마감 3일 전이에요`)}`, "TRIGGER:-P2DT15H", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
+};
 const catIdx = new Map();
 for (const p of data) { if (!catIdx.has(p.cat)) catIdx.set(p.cat, []); catIdx.get(p.cat).push(p); }
 for (const p of data) {
   const c = CONTENT[p.id];
+  if (p.due && dday(p.due) >= 0) write(`ics/${slug(p.id)}.ics`, icsOf(p));
   const same = catIdx.get(p.cat).filter(x => x.id !== p.id && isOpen(x));
   const near = same.filter(x => x.region === p.region && x.sgg === p.sgg).concat(same.filter(x => x.region === p.region && x.sgg !== p.sgg), same.filter(x => x.region === "전국" && p.region !== "전국"));
   const cmp = [...new Set(near)].slice(0, 3);
@@ -177,7 +223,7 @@ for (const p of data) {
   const rh = regionHref("../", p.region, p.sgg), rh0 = regionHref("../", p.region);
   const sec = [];
   sec.push(`<dl class="facts"><dt>분야</dt><dd>${esc(p.cat)}</dd>${p.org ? `<dt>담당</dt><dd>${esc(p.org)}</dd>` : ""}<dt>대상</dt><dd>${esc(cut(p.who, 160))}</dd>${p.amt ? `<dt>지원</dt><dd>${esc(cut(p.amt, 160))}</dd>` : ""}<dt>지역</dt><dd>${p.region === "전국" ? "전국" : p.region ? `${rh ? `<a href="${rh}">` : ""}${esc(placeText(p))} 거주자${rh ? "</a>" : ""}` : "일부 지역 (담당 기관 확인)"}</dd><dt>나이</dt><dd>${esc(ageText(p))}</dd>${p.due ? `<dt>신청 마감</dt><dd>${esc(p.due)}${dday(p.due) >= 0 ? ` <span class="dday${dday(p.due) <= 7 ? " hot" : ""}">${ddText(p)}</span>` : " (기준일에 이미 지났어요. 다음 모집은 공식 안내 확인)"}</dd>` : p.deadline && /상시/.test(p.deadline) ? `<dt>신청 마감</dt><dd>상시 신청</dd>` : ""}</dl>
-<div class="tools"><button type="button" class="share" data-share>이 혜택 링크 공유하기</button><span class="shmsg" aria-live="polite"></span></div>`);
+<div class="tools"><button type="button" class="share" data-share>이 혜택 링크 공유하기</button>${calBtns(p)}<span class="shmsg" aria-live="polite"></span></div>`);
   if (c?.what) sec.push(`<h2>어떤 제도인가요</h2><p>${esc(c.what)}</p>`);
   sec.push(`<h2>누가 받을 수 있나요</h2><p>${esc(p.who)}</p>${p.note ? `<p>${esc(p.note)}</p>` : ""}`);
   const para = t => esc(t).replace(/\n+/g, "<br>");
@@ -354,6 +400,41 @@ ${adBox()}
   if (in60.length) extraUrls.push("deadline.html");
 }
 
+// 3-4. 최근 바뀐 혜택 (공공데이터의 수정일 기준) + RSS 피드
+const isDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d || "") && d <= BUILT;
+const recent = data.filter(p => isDate(p.updated) && (Date.parse(BUILT) - Date.parse(p.updated)) / 864e5 <= 30)
+  .sort((a, b) => b.updated.localeCompare(a.updated) || a.name.localeCompare(b.name));
+{
+  const byDay = new Map();
+  for (const p of recent.slice(0, 400)) { if (!byDay.has(p.updated)) byDay.set(p.updated, []); byDay.get(p.updated).push(p); }
+  write("updates.html", page({
+    title: `새로 생기거나 바뀐 정부 지원금 | ${cfg.siteName}`, h1: "최근 새로 생기거나 바뀐 혜택", up: "", path: "updates.html", noindex: recent.length < 3,
+    desc: "최근 30일 동안 새로 생기거나 내용이 바뀐 정부·지자체 지원금을 날짜별로 모았어요.",
+    lead: recent.length ? `최근 30일 동안 기관이 새로 올리거나 고친 혜택 ${recent.length}개를 날짜별로 모았어요.` : "최근 30일 동안 바뀐 혜택을 날짜별로 모아 보여 줘요.",
+    crumb: `<p class="crumb"><a href="index.html">홈</a> › 최근 바뀐 혜택</p>`
+  }, `<main id="main" class="wrap doc wide">
+<p>지원 금액이나 대상, 신청 기간은 해마다 바뀌어요. 담당 기관이 정보를 새로 올리거나 고친 날짜를 기준으로 정리했어요. 예전에 못 받았던 혜택도 기준이 바뀌었을 수 있으니 한 번씩 살펴보세요. (기준일 ${esc(BUILT)})</p>
+${recent.length ? [...byDay].map(([d, l]) => `<h2>${esc(d)} <small>${l.length}개</small></h2>${blist(l, "")}`).join("") + (recent.length > 400 ? `<p class="sample">가장 최근 400개만 보여 줘요.</p>` : "") : `<div class="empty">지금은 최근 30일 안에 바뀐 혜택 정보가 없어요. 공공데이터를 매일 다시 받아 오면 여기에 자동으로 채워져요.</div>`}
+${base ? `<p class="sample">새 소식을 RSS 리더로 받아 볼 수도 있어요: <a href="feed.xml">RSS 피드</a></p>` : ""}
+${adBox()}
+</main>`));
+  if (recent.length >= 3) extraUrls.push("updates.html");
+  if (base) {
+    const x = t => esc(String(t ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ""));
+    const rfc = d => new Date(d + "T09:00:00+09:00").toUTCString();
+    writeFileSync(join(out, "feed.xml"), `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+<title>${x(cfg.siteName)}: 새로 생기거나 바뀐 혜택</title>
+<link>${x(base)}/updates.html</link>
+<description>정부·지자체 지원금 중 최근 새로 올라오거나 내용이 바뀐 혜택</description>
+<language>ko</language>
+<lastBuildDate>${rfc(BUILT)}</lastBuildDate>
+${(recent.length ? recent : data.filter(p => isDate(p.updated)).sort((a, b) => b.updated.localeCompare(a.updated))).slice(0, 50).map(p => `<item><title>${x(p.name)}</title><link>${x(base)}/benefits/${slug(p.id)}.html</link><guid isPermaLink="true">${x(base)}/benefits/${slug(p.id)}.html</guid><pubDate>${rfc(p.updated)}</pubDate><description>${x(cut(p.sum, 200))} (${x(placeText(p))})</description></item>`).join("\n")}
+</channel></rss>
+`);
+  }
+}
+
 // 4. 소개·개인정보처리방침·문의
 const mail = cfg.contactEmail ? `<a href="mailto:${esc(cfg.contactEmail)}">${esc(cfg.contactEmail)}</a> (${esc(cfg.contactEmail)})` : "문의 메일 주소는 준비 중이에요.";
 write("about.html", page({
@@ -407,9 +488,9 @@ write("404.html", page({ title: `페이지를 찾을 수 없어요 | ${cfg.siteN
   `<main id="main" class="wrap doc"><p>주소가 바뀌었거나 없는 페이지예요. <a href="${esc(home)}index.html">처음 화면</a>에서 다시 찾아보세요.</p></main>`));
 
 // 5. robots.txt, sitemap.xml, ads.txt, CNAME
-const urls = ["", "benefits/index.html", "about.html", "privacy.html", "contact.html", ...extraUrls, ...data.map(p => `benefits/${slug(p.id)}.html`)];
+const urls = ["", "benefits/index.html", "about.html", "privacy.html", "contact.html", ...extraUrls].map(u => [u, BUILT]).concat(data.map(p => [`benefits/${slug(p.id)}.html`, /^\d{4}-\d{2}-\d{2}$/.test(p.updated || "") && p.updated <= BUILT ? p.updated : BUILT]));
 writeFileSync(join(out, "robots.txt"), `User-agent: *\nAllow: /\n${base ? `Sitemap: ${base}/sitemap.xml\n` : ""}`);
-if (base) writeFileSync(join(out, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${esc(base + "/" + u)}</loc><lastmod>${BUILT}</lastmod></url>`).join("\n")}\n</urlset>\n`);
+if (base) writeFileSync(join(out, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, d]) => `<url><loc>${esc(base + "/" + u)}</loc><lastmod>${d}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 else console.warn("config.json에 baseUrl이 없어서 sitemap.xml을 만들지 않았어요 (도메인 정한 뒤 입력)");
 if (client) writeFileSync(join(out, "ads.txt"), `google.com, ${client.replace(/^ca-/, "")}, DIRECT, f08c47fec0942fa0\n`);
 const host = base.replace(/^https?:\/\//, "").split("/")[0];
