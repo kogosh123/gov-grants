@@ -45,14 +45,14 @@ function card(p,miss){
   const age=p.ageMin!=null||p.ageMax!=null?` · 만 ${p.ageMin??0}${p.ageMax!=null?(p.ageMax===p.ageMin?"":"~"+p.ageMax):""}세${p.ageMax==null?" 이상":""}`:"";
   const det=`benefits/${slug(p.id)}.html`;
   return `<article class="card">
-<div class="meta">${esc(p.cat)}${p.org?" · "+esc(p.org):""}${p.region!=="전국"?" · "+esc(p.region)+"만":""}${esc(age)}</div>
+<div class="meta"><span class="tag">${esc(p.cat)}</span>${p.org?esc(p.org):""}${p.region!=="전국"?" · "+esc(p.region)+"만":""}${esc(age)}</div>
 <h3><a href="${det}">${esc(p.name)}</a></h3>
 <p>${esc(p.sum)}</p>
 <p class="dl"><b>대상</b> ${esc(p.who)}</p>
 ${p.amt?`<p class="dl"><b>지원</b> ${esc(p.amt)}</p>`:""}
 ${p.note?`<p class="dl">${esc(p.note)}</p>`:""}
 ${miss&&miss.length?`<div class="need">필요한 조건: ${esc(miss.join(", "))}</div>`:""}
-<div class="links"><a class="go" href="${det}">자세히 보기</a><a class="go" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">공식 페이지 →</a></div>
+<div class="links"><a class="go" href="${det}">자세히 보기</a><a class="go ext" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">공식 누리집 →</a></div>
 </article>`;
 }
 const AD=CFG.showAdPlaceholders?`<div class="ad" role="note">광고 자리<br>광고 승인 후 여기에 표시돼요</div>`:"";
