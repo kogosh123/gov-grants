@@ -49,13 +49,20 @@ const SGG = {
 // 시군구 이름 → 시도 (중구·동구·서구·남구·북구·강서구·고성군처럼 여러 시도에 있는 이름은 넣지 않음)
 const SGG2 = new Map(Object.entries(SGG).flatMap(([r, s]) => s.split(" ").map(n => [n, r])));
 // 지역 판단: 시도 이름 → 시군구 이름 순. 지자체 혜택인데 지역을 못 알아내면 null (사는 곳을 고르면 안 보이게)
-function regionOf(org, type) {
+// 반환: { region: 시도 약칭 | "전국" | null, sgg: 시군구 이름 | null }
+const SGGWORD = /^[가-힣]{1,5}(시|군|구)$/;
+function placeOf(org, type) {
   const s = String(org || "").trim();
-  for (const [k, v] of Object.entries(LONG)) if (s.startsWith(k)) return v;
-  const r = REG.find(r => s.startsWith(r));
-  if (r) return r;
-  for (const w of s.split(/[\s()·]+/)) { const k = w.replace(/(청|본청)$/, ""); if (SGG2.has(k)) return SGG2.get(k); }
-  return /지자체|지방|자치/.test(String(type || "")) ? null : "전국";
+  let region = null, rest = s;
+  for (const [k, v] of Object.entries(LONG)) if (s.startsWith(k)) { region = v; rest = s.slice(k.length); break; }
+  if (!region) { const r = REG.find(r => s.startsWith(r) && !SGG2.has(s.split(/[\s()·]+/)[0].replace(/(청|본청)$/, ""))); if (r) { region = r; rest = s.slice(r.length); } }
+  const words = rest.split(/[\s()·]+/).map(w => w.replace(/(청|본청)$/, "")).filter(Boolean);
+  if (region) {
+    const w = words.find(w => SGGWORD.test(w) && (SGG[region] || "").split(" ").concat(["중구", "동구", "서구", "남구", "북구", "강서구", "고성군"]).includes(w));
+    return { region, sgg: w || null };
+  }
+  for (const w of words) if (SGG2.has(w)) return { region: SGG2.get(w), sgg: w };
+  return { region: /지자체|지방|자치/.test(String(type || "")) ? null : "전국", sgg: null };
 }
 // 개인·가구가 받을 수 없는 혜택(법인·시설·단체만 대상)은 뺀다. 사용자구분이 없으면 남긴다.
 const forPeople = s => { const u = String(s["사용자구분"] || ""); return !u || /개인|가구|소상공인/.test(u); };
@@ -87,7 +94,7 @@ const grants = list.filter(forPeople).map(s => {
     crit: txt(s["선정기준"]), howText: txt(s["신청방법"]), deadline: txt(s["신청기한"]),
     office: txt(s["접수기관"]), phone: txt(s["전화문의"]), kind: txt(s["지원유형"]),
     ageMin: num(c.JA0110), ageMax: num(c.JA0111),
-    region: regionOf(s["소관기관명"], s["소관기관유형"]), ...needs(c),
+    ...placeOf(s["소관기관명"], s["소관기관유형"]), ...needs(c),
     url: s["상세조회URL"] || "https://www.gov.kr", updated: dateOf(s["수정일시"]),
   };
 }).filter(g => g.id && g.name);

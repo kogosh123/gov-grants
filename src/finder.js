@@ -9,10 +9,15 @@ const safeUrl=u=>/^https:\/\//.test(u||"")?u:"#";
 const slug=id=>String(id).replace(/[^A-Za-z0-9_-]/g,"");
 const KEY="grants-filter-v1";
 const PAGE=30;
+const TODAY=CFG.today||new Date().toISOString().slice(0,10);
 let D=[],shown=PAGE;
 
-function save(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
-function load(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){return null}}
+// 고른 조건은 저장하지 않고 주소(?age=..&r=..)에만 담는다. 그래서 링크로 그대로 공유할 수 있다.
+try{localStorage.removeItem(KEY)}catch(e){}
+function toQS(s){const q=new URLSearchParams();if(s.age!=null&&!Number.isNaN(s.age))q.set("age",s.age);if(s.region)q.set("r",s.region);if(s.sit.length)q.set("s",s.sit.join(","));if(s.cat.length)q.set("c",s.cat.join(","));if(s.q)q.set("q",s.q);return q.toString();}
+function save(s){const qs=toQS(s);try{history.replaceState(null,"",qs?"?"+qs:location.pathname)}catch(e){}}
+function load(){const q=new URLSearchParams(location.search);if(![...q.keys()].length)return null;const a=q.get("age");
+  return{age:a===null||a===""?null:Number(a),region:REG.includes(q.get("r"))?q.get("r"):"",sit:(q.get("s")||"").split(",").filter(Boolean),cat:(q.get("c")||"").split(",").filter(Boolean),q:q.get("q")||""};}
 function state(){
   const v=$("age").value.trim();
   return{age:v===""?null:Number(v),region:$("region").value,
@@ -44,9 +49,11 @@ function missing(p,set){
 function card(p,miss){
   const age=p.ageMin!=null||p.ageMax!=null?` · 만 ${p.ageMin??0}${p.ageMax!=null?(p.ageMax===p.ageMin?"":"~"+p.ageMax):""}세${p.ageMax==null?" 이상":""}`:"";
   const det=`benefits/${slug(p.id)}.html`;
+  const dd=p.due?Math.round((Date.parse(p.due)-Date.parse(TODAY))/864e5):null;
   return `<article class="card">
-<div class="meta"><span class="tag">${esc(p.cat)}</span>${p.org?esc(p.org):""}${p.region==null?" · 일부 지역":p.region!=="전국"?" · "+esc(p.region)+"만":""}${esc(age)}</div>
+<div class="meta"><span class="tag">${esc(p.cat)}</span>${p.org?esc(p.org):""}${p.region==null?" · 일부 지역":p.region!=="전국"?" · "+esc(p.region)+(p.sgg?" "+esc(p.sgg):"")+"만":""}${esc(age)}</div>
 <h3><a href="${det}">${esc(p.name)}</a></h3>
+${dd!=null&&dd>=0?`<span class="dday${dd<=7?" hot":""}">마감 ${dd===0?"오늘":"D-"+dd} · ${esc(p.due)}</span>`:""}
 <p>${esc(p.sum)}</p>
 <p class="dl"><b>대상</b> ${esc(p.who)}</p>
 ${p.amt?`<p class="dl"><b>지원</b> ${esc(p.amt)}</p>`:""}
@@ -86,6 +93,9 @@ function init(data){
   $("f").addEventListener("change",()=>render());
   $("f").addEventListener("submit",e=>e.preventDefault());
   $("reset").addEventListener("click",()=>{$("f").reset();render();});
+  $("share").addEventListener("click",async()=>{const u=location.href;let t="주소창의 링크를 복사해서 보내 주세요.";
+    try{if(navigator.share){await navigator.share({title:document.title,url:u});t=""}else{await navigator.clipboard.writeText(u);t="이 조건으로 보는 링크를 복사했어요. 가족·친구에게 보내 보세요."}}catch(e){if(e&&e.name==="AbortError")t=""}
+    $("shareMsg").textContent=t;});
   $("moreBtn").addEventListener("click",()=>{shown+=PAGE;render(true);});
   render();
 }

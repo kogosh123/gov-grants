@@ -111,6 +111,45 @@ h3.sub{font-size:20px;margin:40px 0 6px;padding-left:12px;border-left:4px solid 
 .rel a{display:inline-block;border:1px solid var(--rule2);border-radius:4px;padding:8px 14px;color:var(--ink);text-decoration:none;min-height:44px}
 .rel a:hover{border-color:var(--pri);color:var(--pritx)}
 
+
+/* 모음 페이지 공통 */
+.doc.wide{max-width:1000px}
+.hubs{background:var(--bg2);border-top:1px solid var(--rule)}
+.hubs .wrap{padding-top:40px;padding-bottom:48px}
+h2.sec{font:700 clamp(20px,2.4vw,24px)/1.35 "Noto Sans KR",sans-serif;letter-spacing:-.02em;margin:32px 0 6px;padding-left:12px;border-left:4px solid var(--pri)}
+h2.sec:first-child{margin-top:0}
+.secp{margin:0 0 16px;color:var(--mut)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:10px;margin:16px 0 8px}
+.tiles.r{grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))}
+.tile{display:flex;flex-direction:column;gap:2px;background:var(--bg);border:1px solid var(--rule);border-top:3px solid var(--pri);border-radius:4px;padding:14px 16px;text-decoration:none;color:var(--ink);min-height:44px}
+.tile:hover{border-color:var(--pri);box-shadow:0 4px 14px rgba(19,66,122,.12)}
+.tile b{font-size:16px;letter-spacing:-.02em}
+.tile span{font-size:13px;color:var(--mut)}
+.blist{list-style:none;padding:0!important;margin:8px 0 16px;border-top:1px solid var(--rule)}
+.blist li{display:grid;gap:2px;padding:12px 4px;border-bottom:1px solid var(--rule);margin:0;max-width:none}
+.blist a{font-weight:700;color:var(--ink);text-decoration:none;font-size:16px}
+.blist a:hover{color:var(--pritx);text-decoration:underline}
+.bm{font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.bs{font-size:14px;color:var(--mut)}
+h3.cat{font-size:17px;margin:24px 0 4px}
+h3.cat small,.rel small,h2 small{color:var(--mut);font-weight:500;font-size:.8em}
+.dday{display:inline-block;font-size:12px;font-weight:700;color:var(--pritx);border:1px solid var(--pri);border-radius:3px;padding:0 6px;width:fit-content}
+.dday.hot{background:#b42318;border-color:#b42318;color:#fff}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px}
+.share{font:inherit;font-size:15px;font-weight:700;background:var(--bg);color:var(--pritx);border:1px solid var(--pri);border-radius:4px;padding:8px 16px;min-height:44px;cursor:pointer}
+.share:hover{background:var(--bg3)}
+.shmsg{font-size:14px;color:var(--mut);margin:6px 0 0}
+.shmsg:empty{display:none}
+.tips{background:var(--bg2);border:1px solid var(--rule);border-left:4px solid var(--pri);padding:14px 18px 14px 2.2em!important;margin:16px 0 24px}
+.tips li{margin-bottom:6px}
+.tablewrap{overflow-x:auto;margin:12px 0}
+table.cmp{border-collapse:collapse;width:100%;min-width:560px;font-size:14px;border-top:2px solid var(--pri)}
+.cmp th,.cmp td{border-bottom:1px solid var(--rule);padding:10px 12px;text-align:left;vertical-align:top}
+.cmp thead th{background:var(--bg2);font-weight:700}
+.cmp tbody th{font-weight:700;width:24%}
+.cmp tr.me{background:var(--bg3)}
+.doc p .go{display:inline-block;flex:none;padding:0 18px}
+
 /* 바닥글 */
 footer{background:var(--foot);color:var(--foottx);font-size:14px}
 footer .wrap{padding-top:28px;padding-bottom:40px}
