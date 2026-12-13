@@ -1,0 +1,46 @@
+# GitHub Pages 자동 배포: 매일 새벽 혜택 데이터를 다시 받아 빌드하고 배포한다.
+# 준비: 저장소 Settings > Secrets and variables > Actions 에 DATA_GO_KR_KEY(공공데이터포털 인증키) 추가,
+#       Settings > Pages 에서 Source 를 "GitHub Actions"로 선택.
+# 아직 실제 저장소에서 돌려 보지 않았다.
+name: build-and-deploy
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 19 * * *"   # 매일 한국시간 새벽 4시
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 혜택 데이터 받기 (인증키가 있을 때만)
+        continue-on-error: true   # API가 잠깐 안 되면 예시 데이터로라도 배포
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: |
+          if [ -n "$DATA_GO_KR_KEY" ]; then node scripts/fetch-data.mjs; else echo "인증키 없음: 예시 데이터로 빌드"; fi
+      - name: 빌드
+        run: node scripts/build.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
