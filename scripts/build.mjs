@@ -157,7 +157,7 @@ write("index.html", page({
 <div class="tiles">${LIFE.map(l => `<a class="tile" href="life/${l.slug}.html"><b>${esc(l.name)}</b><span>${lifeOf.get(l.slug).length}개</span></a>`).join("")}</div>
 <h2 class="sec">지역별 지원금 모음</h2>
 <p class="secp">시·도와 시·군·구가 직접 운영하는 지원금을 지역별로 모았어요.</p>
-<div class="tiles r">${REGIONS.map(([r, c]) => `<a class="tile" href="regions/${c}.html"><b>${esc(r)}</b><span>${byRegion.get(r).length}개</span></a>`).join("")}</div>
+<div class="tiles r">${REGIONS.map(([r, c]) => `<a class="tile" href="regions/${c}.html"><b>${esc(r)}</b><span>${byRegion.get(r).length ? byRegion.get(r).length + "개" : "정리 중"}</span></a>`).join("")}</div>
 <h2 class="sec">신청 마감이 가까운 혜택</h2>
 ${soon(data, 30).length ? blist(soon(data, 30).slice(0, 6), "") + `<p><a class="go" href="deadline.html">마감 임박 전체 보기</a></p>` : `<p class="secp">지금 정리된 혜택 중 30일 안에 마감되는 건 없어요. 대부분 상시 신청이에요. <a href="deadline.html">마감 일정 보기</a></p>`}
 </div></section>`));
@@ -218,7 +218,7 @@ write("regions/index.html", page({
 }, `<main id="main" class="wrap doc wide">
 <p>정부 지원금은 나라가 주는 것만 있는 게 아니에요. 시·도와 시·군·구도 주민만 받을 수 있는 지원금을 따로 만들어요. 같은 출산 지원이라도 사는 곳에 따라 금액과 조건이 크게 달라서, 내 지역 것을 따로 챙겨 보는 게 중요해요.</p>
 <p>아래에서 사는 시·도를 고르면 시·도 전체 대상 혜택과 시·군·구별 혜택을 나눠서 보여 줘요. 전국 어디서나 받을 수 있는 혜택 ${national.length}개는 <a href="../benefits/index.html">전체 목록</a>에 있어요.</p>
-<div class="tiles r">${REGIONS.map(([r, c, f]) => `<a class="tile" href="${c}.html"><b>${esc(f)}</b><span>지역 혜택 ${byRegion.get(r).length}개</span></a>`).join("")}</div>
+<div class="tiles r">${REGIONS.map(([r, c, f]) => `<a class="tile" href="${c}.html"><b>${esc(f)}</b><span>${byRegion.get(r).length ? `지역 혜택 ${byRegion.get(r).length}개` : "지역 혜택 정리 중"}</span></a>`).join("")}</div>
 </main>`));
 extraUrls.push("regions/index.html");
 
