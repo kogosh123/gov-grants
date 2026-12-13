@@ -45,7 +45,7 @@ function card(p,miss){
   const age=p.ageMin!=null||p.ageMax!=null?` · 만 ${p.ageMin??0}${p.ageMax!=null?(p.ageMax===p.ageMin?"":"~"+p.ageMax):""}세${p.ageMax==null?" 이상":""}`:"";
   const det=`benefits/${slug(p.id)}.html`;
   return `<article class="card">
-<div class="meta"><span class="tag">${esc(p.cat)}</span>${p.org?esc(p.org):""}${p.region!=="전국"?" · "+esc(p.region)+"만":""}${esc(age)}</div>
+<div class="meta"><span class="tag">${esc(p.cat)}</span>${p.org?esc(p.org):""}${p.region==null?" · 일부 지역":p.region!=="전국"?" · "+esc(p.region)+"만":""}${esc(age)}</div>
 <h3><a href="${det}">${esc(p.name)}</a></h3>
 <p>${esc(p.sum)}</p>
 <p class="dl"><b>대상</b> ${esc(p.who)}</p>

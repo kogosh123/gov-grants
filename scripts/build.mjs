@@ -83,7 +83,11 @@ mkdirSync(join(out, "assets"), { recursive: true });
 mkdirSync(join(out, "data"), { recursive: true });
 copyFileSync(join(root, "src/style.css"), join(out, "assets/style.css"));
 copyFileSync(join(root, "src/finder.js"), join(out, "assets/finder.js"));
-writeFileSync(join(out, "data/grants.json"), JSON.stringify(data));
+// 화면용 목록은 가볍게: 긴 글은 잘라서 넣고, 전체 글은 혜택별 페이지에만 넣는다
+const cut = (v, n) => { const t = String(v ?? "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
+const slim = data.map(p => ({ id: p.id, name: p.name, org: p.org, cat: p.cat, sum: cut(p.sum, 80), who: cut(p.who, 60), amt: p.note !== undefined || CONTENT[p.id] ? cut(p.amt, 90) : undefined,
+  note: p.note || undefined, ageMin: p.ageMin ?? null, ageMax: p.ageMax ?? null, region: p.region ?? null, any: p.any || [], all: p.all || [], url: p.url }));
+writeFileSync(join(out, "data/grants.json"), JSON.stringify(slim));
 
 // 1. 조건으로 찾기 (첫 화면)
 write("index.html", page({
@@ -125,10 +129,14 @@ for (const p of data) {
   const c = CONTENT[p.id];
   const rel = data.filter(x => x.id !== p.id && x.cat === p.cat).slice(0, 6);
   const sec = [];
-  sec.push(`<dl class="facts"><dt>분야</dt><dd>${esc(p.cat)}</dd>${p.org ? `<dt>담당</dt><dd>${esc(p.org)}</dd>` : ""}<dt>대상</dt><dd>${esc(p.who)}</dd>${p.amt ? `<dt>지원</dt><dd>${esc(p.amt)}</dd>` : ""}<dt>지역</dt><dd>${esc(p.region === "전국" ? "전국" : p.region + " 거주자")}</dd><dt>나이</dt><dd>${esc(ageText(p))}</dd></dl>`);
+  sec.push(`<dl class="facts"><dt>분야</dt><dd>${esc(p.cat)}</dd>${p.org ? `<dt>담당</dt><dd>${esc(p.org)}</dd>` : ""}<dt>대상</dt><dd>${esc(cut(p.who, 160))}</dd>${p.amt ? `<dt>지원</dt><dd>${esc(cut(p.amt, 160))}</dd>` : ""}<dt>지역</dt><dd>${esc(p.region === "전국" ? "전국" : p.region ? p.region + " 거주자" : "일부 지역 (담당 기관 확인)")}</dd><dt>나이</dt><dd>${esc(ageText(p))}</dd></dl>`);
   if (c?.what) sec.push(`<h2>어떤 제도인가요</h2><p>${esc(c.what)}</p>`);
   sec.push(`<h2>누가 받을 수 있나요</h2><p>${esc(p.who)}</p>${p.note ? `<p>${esc(p.note)}</p>` : ""}`);
+  const para = t => esc(t).replace(/\n+/g, "<br>");
+  if (!c && p.amt) sec.push(`<h2>무엇을 지원하나요</h2><p>${para(p.amt)}</p>`);
+  if (!c && p.crit) sec.push(`<h2>선정 기준</h2><p>${para(p.crit)}</p>`);
   if (c?.how?.length) sec.push(`<h2>어떻게 신청하나요</h2><ol>${c.how.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`);
+  else if (p.howText || p.deadline || p.office || p.phone) sec.push(`<h2>어떻게 신청하나요</h2>${p.howText ? `<p>${para(p.howText)}</p>` : ""}<dl class="facts">${p.deadline ? `<dt>신청 기한</dt><dd>${esc(p.deadline)}</dd>` : ""}${p.office ? `<dt>접수 기관</dt><dd>${esc(p.office)}</dd>` : ""}${p.phone ? `<dt>문의</dt><dd>${esc(p.phone)}</dd>` : ""}</dl>`);
   sec.push(adBox());
   if (c?.check?.length) sec.push(`<h2>신청 전에 확인할 점</h2><ul>${c.check.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`);
   if (c?.faq?.length) sec.push(`<h2>자주 묻는 질문</h2>${c.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}`);
